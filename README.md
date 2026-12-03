@@ -45,13 +45,17 @@ El sitio queda en `http://localhost:5173`.
 
 No incluya valores reales en el repositorio.
 
-## Usuarios de prueba
+## Cuentas de demostración
 
-| Usuario | Contraseña | Rol |
-|---|---|---|
-| encargado | EncargadoDemo123! | Encargado |
-| cliente1 | ClienteDemo123! | Cliente |
-| cliente2 | ClienteDemo123! | Cliente |
+| Usuario | Acceso |
+|---|---|
+| encargado | Panel de encargado |
+| cliente1 | Panel de cliente |
+| cliente2 | Panel de cliente |
+| Admin | Administración de Django (`/admin/`) |
+
+Las contraseñas se configuran directamente en cada entorno y no se guardan en este
+repositorio. Cambia las contraseñas iniciales antes de publicar la aplicación.
 
 ## Endpoints principales
 
