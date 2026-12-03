@@ -2,7 +2,7 @@
 
 ## Solicitudes y decisiones
 
-1. **Solicitud:** Diseñar el modelo, API y validaciones. **Resultado:** Se generó una estructura Django REST inicial. **Corrección:** verificué permisos, migraciones y reglas con pruebas propias.
+1. **Solicitud:** Diseñar el modelo, API y validaciones. **Resultado:** Se generó una estructura Django REST inicial. **Corrección:** verifique permisos, migraciones y reglas con pruebas propias.
 2. **Solicitud:** Construir el frontend React con sesión y navegación por rol. **Resultado:** Se obtuvo una SPA con rutas protegidas. **Corrección:** añadí manejo explícito de renovación, cierre de sesión y estados de carga/error.
 3. **Solicitud:** Preparar datos demostrativos. **Resultado:** Se creó un comando de carga. **Corrección:** confirmé que existan cuatro categorías, veinte productos y tres usuarios.
 
