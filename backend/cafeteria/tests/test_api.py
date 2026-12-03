@@ -1,0 +1,141 @@
+from datetime import timedelta
+
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from cafeteria.models import Category, Order, Product, User
+
+
+class CafeteriaAPITests(APITestCase):
+    def setUp(self):
+        self.manager = User.objects.create_user("manager", password="StrongPass123!", role="encargado")
+        self.customer = User.objects.create_user("customer", password="StrongPass123!", role="cliente")
+        self.other_customer = User.objects.create_user("other", password="StrongPass123!", role="cliente")
+        self.category = Category.objects.create(name="Cafés")
+        self.product = Product.objects.create(
+            category=self.category, name="Latte", code="CAF-001", price=2500, stock=5
+        )
+
+    def authenticate(self, user):
+        self.client.force_authenticate(user=user)
+
+    def test_api_requires_authentication_and_reports_user_role(self):
+        response = self.client.get("/api/productos/")
+        self.assertEqual(response.status_code, 401)
+        self.authenticate(self.customer)
+        response = self.client.get("/api/me/")
+        self.assertEqual(response.data["role"], "cliente")
+
+    def test_customer_cannot_modify_catalog(self):
+        self.authenticate(self.customer)
+        response = self.client.post("/api/productos/", {"name": "Otro"})
+        self.assertEqual(response.status_code, 403)
+
+    def test_product_validation_errors_are_field_keyed(self):
+        self.authenticate(self.manager)
+        response = self.client.post(
+            "/api/productos/",
+            {"category": self.category.id, "name": "Malo", "code": "BAD", "price": 99, "stock": 1},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("code", response.data)
+        self.assertIn("price", response.data)
+
+    def test_category_with_products_returns_conflict(self):
+        self.authenticate(self.manager)
+        response = self.client.delete(f"/api/categorias/{self.category.id}/")
+        self.assertEqual(response.status_code, 409)
+
+    def test_order_is_atomic_and_cancellation_restores_stock(self):
+        self.authenticate(self.customer)
+        pickup = (timezone.now() + timedelta(minutes=30)).isoformat()
+        response = self.client.post(
+            "/api/pedidos/",
+            {"pickup_at": pickup, "items": [{"product": self.product.id, "quantity": 2}]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 3)
+        order_id = response.data["id"]
+        cancel = self.client.post(f"/api/pedidos/{order_id}/cancelar/")
+        self.assertEqual(cancel.status_code, 200)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 5)
+
+    def test_order_cannot_exceed_ten_units_in_total(self):
+        second_product = Product.objects.create(
+            category=self.category, name="Americano", code="CAF-002", price=1800, stock=10
+        )
+        self.authenticate(self.customer)
+        pickup = (timezone.now() + timedelta(minutes=30)).isoformat()
+        response = self.client.post(
+            "/api/pedidos/",
+            {
+                "pickup_at": pickup,
+                "items": [
+                    {"product": self.product.id, "quantity": 6},
+                    {"product": second_product.id, "quantity": 5},
+                ],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("items", response.data)
+        self.assertEqual(Order.objects.count(), 0)
+        self.product.refresh_from_db()
+        second_product.refresh_from_db()
+        self.assertEqual(self.product.stock, 5)
+        self.assertEqual(second_product.stock, 10)
+
+    def test_customer_cannot_read_another_customers_order(self):
+        order = Order.objects.create(
+            customer=self.other_customer,
+            pickup_at=timezone.now() + timedelta(hours=1),
+            total=100,
+        )
+        self.authenticate(self.customer)
+        response = self.client.get(f"/api/pedidos/{order.id}/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_manager_can_filter_orders_by_pickup_date(self):
+        pickup = timezone.now() + timedelta(days=2)
+        order = Order.objects.create(
+            customer=self.customer,
+            pickup_at=pickup,
+            total=100,
+        )
+        self.authenticate(self.manager)
+        response = self.client.get(
+            "/api/pedidos/",
+            {"date": timezone.localtime(pickup).date().isoformat()},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["id"] for item in response.data["results"]], [order.id])
+
+    def test_manager_cannot_skip_order_states(self):
+        order = Order.objects.create(
+            customer=self.customer,
+            pickup_at=timezone.now() + timedelta(hours=1),
+            total=100,
+        )
+        self.authenticate(self.manager)
+        response = self.client.post(
+            f"/api/pedidos/{order.id}/avanzar/", {"status": "listo"}, format="json"
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_customer_cannot_advance_own_order(self):
+        order = Order.objects.create(
+            customer=self.customer,
+            pickup_at=timezone.now() + timedelta(hours=1),
+            total=100,
+        )
+        self.authenticate(self.customer)
+        response = self.client.post(
+            f"/api/pedidos/{order.id}/avanzar/",
+            {"status": "en_preparacion"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
