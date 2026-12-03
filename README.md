@@ -1,10 +1,14 @@
 # Cafetería Fiores
 
-API RESTful con Django REST Framework y cliente React/Vite.
+Aplicación web para consultar el catálogo de una cafetería, realizar pedidos y
+administrar productos y estados de pedidos. El frontend está desarrollado con
+React/Vite y la API con Django REST Framework.
 
 ## Ejecutar localmente
 
 ### Backend
+
+Desde la raíz del proyecto, ejecutar en una terminal:
 
 ```cmd
 cd backend
@@ -18,12 +22,13 @@ python manage.py seed_demo
 python manage.py runserver
 ```
 
-La API queda en `http://127.0.0.1:8000/api/`.
-Mantén esta ventana abierta. La clave indicada es solo para desarrollo local.
+El servidor queda disponible en `http://127.0.0.1:8000/` y los endpoints de la API
+están bajo `http://127.0.0.1:8000/api/`. El proceso debe seguir ejecutándose mientras
+se utiliza el frontend. La clave del ejemplo es solo para desarrollo local.
 
 ### Frontend
 
-Abre otra ventana de CMD desde la raíz del proyecto:
+En una segunda terminal, desde la raíz del proyecto:
 
 ```cmd
 cd frontend
@@ -31,7 +36,7 @@ npm install
 npm run dev
 ```
 
-El sitio queda en `http://localhost:5173`.
+El sitio queda disponible en `http://localhost:5173`.
 
 ## Variables de entorno
 
@@ -43,7 +48,8 @@ El sitio queda en `http://localhost:5173`.
 - `CORS_ALLOWED_ORIGINS`: orígenes React separados por comas.
 - `VITE_API_URL`: URL pública o local del backend.
 
-No incluya valores reales en el repositorio.
+Los valores reales se configuran en el entorno local o en el panel del servicio de
+despliegue; no se guardan en el repositorio.
 
 ## Cuentas de demostración
 
@@ -54,8 +60,9 @@ No incluya valores reales en el repositorio.
 | cliente2 | Panel de cliente |
 | Admin | Administración de Django (`/admin/`) |
 
-Las contraseñas se configuran directamente en cada entorno y no se guardan en este
-repositorio. Cambia las contraseñas iniciales antes de publicar la aplicación.
+El comando `seed_demo` crea datos y cuentas de prueba para el entorno local. No debe
+ejecutarse contra la base de datos de producción. Las contraseñas no se publican en
+este repositorio; las cuentas de producción deben tener credenciales propias.
 
 ## Endpoints principales
 
@@ -73,8 +80,10 @@ repositorio. Cambia las contraseñas iniciales antes de publicar la aplicación.
 | POST | `/api/pedidos/{id}/cancelar/` | Cancelar pedido pendiente |
 | POST | `/api/pedidos/{id}/avanzar/` | Avanzar estado como encargado |
 
-Los resultados paginados usan 10 elementos por página. Los parámetros `search`, `category`, `available`, `status` y `date` permiten buscar y filtrar.
-El código de cada producto se genera automáticamente (`CAF-001`, `CAF-002`, etc.) y se muestra después de guardarlo.
+Los resultados paginados usan 10 elementos por página. Los parámetros `search`,
+`category`, `available`, `status` y `date` permiten buscar y filtrar. El código de
+cada producto se genera automáticamente (`CAF-001`, `CAF-002`, etc.) y se muestra
+después de guardarlo.
 
 ## Despliegue
 
@@ -85,10 +94,10 @@ El código de cada producto se genera automáticamente (`CAF-001`, `CAF-002`, et
 - **API del backend:** [API](https://gustavobugeno-cafeteria-fiores.onrender.com/api/)
 - **Repositorio:** [GitHub](https://github.com/gustavobugeno/gustavobugeno-cafeteria-fiores-evaluacion-04)
 
-El sitio de Cloudflare Pages es el que se abre para usar la aplicación. Inicia sesión
-con una cuenta existente; los clientes usan el catálogo y el encargado gestiona
-productos y pedidos. El panel `/admin/` es para administración técnica de Django.
-La raíz del backend no es una página web; la API está bajo `/api/`.
+El sitio de Cloudflare Pages es la entrada pública a la aplicación. Después de
+autenticarse, el cliente accede al catálogo y a sus pedidos; el encargado gestiona
+productos y pedidos. El panel `/admin/` corresponde a la administración técnica de
+Django. La raíz del backend no es una página web; la API está bajo `/api/`.
 
 ### Configuración de hosting
 
@@ -96,16 +105,16 @@ El backend está publicado en Render con la carpeta `backend` como directorio ra
 El frontend está publicado en Cloudflare Pages con la carpeta `frontend` como
 directorio raíz, el comando `npm run build` y la carpeta de salida `dist`.
 
-Variables públicas necesarias para conectar ambos servicios:
+Variables que conectan ambos servicios:
 
 - Render `CORS_ALLOWED_ORIGINS`: `https://gustavobugeno-cafeteria-fiores-evaluacion-04.pages.dev`
 - Cloudflare Pages `VITE_API_URL`: `https://gustavobugeno-cafeteria-fiores.onrender.com`
 
-En Render también se configuran `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`,
+Render también requiere `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`,
 `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL` y `DJANGO_TIME_ZONE`. `DATABASE_URL` y
-`DJANGO_SECRET_KEY` son secretos: se guardan solo en las variables de entorno del
-servicio, nunca en este repositorio.
+`DJANGO_SECRET_KEY` son secretos y se guardan únicamente como variables de entorno
+del servicio, nunca en este repositorio.
 
-Render Free puede suspender el servicio cuando está inactivo; la primera solicitud
-después de una pausa puede tardar un poco. No publiques contraseñas de usuarios ni
-valores secretos de producción.
+Render Free puede suspender el servicio cuando está inactivo, por lo que la primera
+solicitud tras una pausa puede tardar un poco. Las contraseñas de usuarios y los
+valores secretos de producción no deben publicarse.
