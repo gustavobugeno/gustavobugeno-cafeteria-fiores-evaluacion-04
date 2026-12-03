@@ -259,7 +259,7 @@ function Catalog() {
 }
 
 function ManagerProducts() {
-  const empty = { name: "", code: "", category: "", description: "", price: "", stock: "", available: true };
+  const empty = { name: "", category: "", description: "", price: "", stock: "", available: true };
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(empty);
@@ -297,11 +297,12 @@ function ManagerProducts() {
     setLoading(true);
     try {
       const payload = { ...form, category: Number(form.category), price: Number(form.price), stock: Number(form.stock) };
-      if (editing) await api(`/api/productos/${editing}/`, { method: "PATCH", body: JSON.stringify(payload) });
-      else await api("/api/productos/", { method: "POST", body: JSON.stringify(payload) });
+      const savedProduct = editing
+        ? await api(`/api/productos/${editing}/`, { method: "PATCH", body: JSON.stringify(payload) })
+        : await api("/api/productos/", { method: "POST", body: JSON.stringify(payload) });
       setForm(empty);
       setEditing(null);
-      setOperation(editing ? "Producto actualizado." : "Producto creado.");
+      setOperation(editing ? "Producto actualizado." : `Producto creado con código ${savedProduct.code}.`);
       const targetPage = editing ? page : 1;
       setPage(targetPage);
       await load(targetPage);
@@ -337,8 +338,9 @@ function ManagerProducts() {
     <ErrorBox error={error} />
     <form className="card form" onSubmit={submit}>
       <h2>{editing ? "Editar producto" : "Nuevo producto"}</h2>
-      {["name", "code", "description", "price", "stock"].map((field) => <label key={field}>
-        {field === "name" ? "Nombre" : field === "code" ? "Código" : field === "description" ? "Descripción" : field === "price" ? "Precio" : "Stock"}
+      {editing && <p>Código asignado: {form.code}</p>}
+      {["name", "description", "price", "stock"].map((field) => <label key={field}>
+        {field === "name" ? "Nombre" : field === "description" ? "Descripción" : field === "price" ? "Precio" : "Stock"}
         <input type={field === "price" || field === "stock" ? "number" : "text"} value={form[field]} onChange={(e) => setForm({ ...form, [field]: e.target.value })} required={field !== "description"} />
         {error && typeof error === "object" && error[field] && <small className="field-error">{error[field].join?.(" ") || error[field]}</small>}
       </label>)}

@@ -74,14 +74,38 @@ repositorio. Cambia las contraseñas iniciales antes de publicar la aplicación.
 | POST | `/api/pedidos/{id}/avanzar/` | Avanzar estado como encargado |
 
 Los resultados paginados usan 10 elementos por página. Los parámetros `search`, `category`, `available`, `status` y `date` permiten buscar y filtrar.
+El código de cada producto se genera automáticamente (`CAF-001`, `CAF-002`, etc.) y se muestra después de guardarlo.
 
 ## Despliegue
 
-Pendiente de publicar desde las cuentas de hosting:
+### Aplicación pública
 
-- URL pública del backend: por completar.
-- URL pública del frontend: por completar.
+- **Sitio para clientes y encargado:** [Cafetería Fiores](https://gustavobugeno-cafeteria-fiores-evaluacion-04.pages.dev)
+- **Administración de Django:** [Panel admin](https://gustavobugeno-cafeteria-fiores.onrender.com/admin/)
+- **API del backend:** [API](https://gustavobugeno-cafeteria-fiores.onrender.com/api/)
+- **Repositorio:** [GitHub](https://github.com/gustavobugeno/gustavobugeno-cafeteria-fiores-evaluacion-04)
 
-En producción configura `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`,
-`DATABASE_URL`, `CORS_ALLOWED_ORIGINS` y `VITE_API_URL` en los paneles de los servicios.
-No reutilices la clave local ni subas claves privadas al repositorio.
+El sitio de Cloudflare Pages es el que se abre para usar la aplicación. Inicia sesión
+con una cuenta existente; los clientes usan el catálogo y el encargado gestiona
+productos y pedidos. El panel `/admin/` es para administración técnica de Django.
+La raíz del backend no es una página web; la API está bajo `/api/`.
+
+### Configuración de hosting
+
+El backend está publicado en Render con la carpeta `backend` como directorio raíz.
+El frontend está publicado en Cloudflare Pages con la carpeta `frontend` como
+directorio raíz, el comando `npm run build` y la carpeta de salida `dist`.
+
+Variables públicas necesarias para conectar ambos servicios:
+
+- Render `CORS_ALLOWED_ORIGINS`: `https://gustavobugeno-cafeteria-fiores-evaluacion-04.pages.dev`
+- Cloudflare Pages `VITE_API_URL`: `https://gustavobugeno-cafeteria-fiores.onrender.com`
+
+En Render también se configuran `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`,
+`DJANGO_ALLOWED_HOSTS`, `DATABASE_URL` y `DJANGO_TIME_ZONE`. `DATABASE_URL` y
+`DJANGO_SECRET_KEY` son secretos: se guardan solo en las variables de entorno del
+servicio, nunca en este repositorio.
+
+Render Free puede suspender el servicio cuando está inactivo; la primera solicitud
+después de una pausa puede tardar un poco. No publiques contraseñas de usuarios ni
+valores secretos de producción.

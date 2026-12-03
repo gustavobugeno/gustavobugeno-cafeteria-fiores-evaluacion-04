@@ -32,15 +32,32 @@ class CafeteriaAPITests(APITestCase):
         response = self.client.post("/api/productos/", {"name": "Otro"})
         self.assertEqual(response.status_code, 403)
 
-    def test_product_validation_errors_are_field_keyed(self):
+    def test_product_price_validation_errors_are_field_keyed(self):
         self.authenticate(self.manager)
         response = self.client.post(
             "/api/productos/",
-            {"category": self.category.id, "name": "Malo", "code": "BAD", "price": 99, "stock": 1},
+            {"category": self.category.id, "name": "Malo", "price": 99, "stock": 1},
         )
         self.assertEqual(response.status_code, 400)
-        self.assertIn("code", response.data)
         self.assertIn("price", response.data)
+
+    def test_product_code_is_generated_on_create(self):
+        self.authenticate(self.manager)
+        response = self.client.post(
+            "/api/productos/",
+            {
+                "category": self.category.id,
+                "name": "Mocha",
+                "price": 2900,
+                "stock": 5,
+                "available": True,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["code"], "CAF-002")
+        self.assertEqual(Product.objects.get(pk=response.data["id"]).code, "CAF-002")
 
     def test_category_with_products_returns_conflict(self):
         self.authenticate(self.manager)

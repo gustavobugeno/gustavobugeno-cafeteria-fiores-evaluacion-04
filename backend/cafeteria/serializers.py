@@ -1,6 +1,6 @@
-import re
 from datetime import time, timedelta
 
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -22,11 +22,20 @@ class ProductSerializer(serializers.ModelSerializer):
             "id", "category", "category_name", "name", "code", "description",
             "price", "stock", "available",
         ]
+        read_only_fields = ["code"]
 
-    def validate_code(self, value):
-        if not re.fullmatch(r"CAF-\d{3}", value):
-            raise serializers.ValidationError("El código debe tener formato CAF-000.")
-        return value
+    @transaction.atomic
+    def create(self, validated_data):
+        list(Category.objects.select_for_update().order_by("pk").values_list("pk", flat=True))
+        used_codes = set(Product.objects.values_list("code", flat=True))
+        code = next(
+            (f"CAF-{number:03d}" for number in range(1, 1000) if f"CAF-{number:03d}" not in used_codes),
+            None,
+        )
+        if code is None:
+            raise serializers.ValidationError({"code": "No quedan códigos de producto disponibles."})
+        validated_data["code"] = code
+        return super().create(validated_data)
 
     def validate_price(self, value):
         if value < 100 or value > 20000:
