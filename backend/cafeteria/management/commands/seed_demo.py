@@ -49,6 +49,7 @@ class Command(BaseCommand):
             ("encargado", "EncargadoDemo123!", "encargado"),
             ("cliente1", "ClienteDemo123!", "cliente"),
             ("cliente2", "ClienteDemo123!", "cliente"),
+	    ("barista", "BaristaDemo123!", "barista"),
         ]
         for username, password, role in accounts:
             user, created = User.objects.get_or_create(
@@ -58,4 +59,4 @@ class Command(BaseCommand):
             if created:
                 user.set_password(password)
                 user.save(update_fields=["password"])
-        self.stdout.write(self.style.SUCCESS("Catálogo de demostración y tres usuarios listos."))
+        self.stdout.write(self.style.SUCCESS("Catálogo de demostración y Cuatro usuarios listos."))
