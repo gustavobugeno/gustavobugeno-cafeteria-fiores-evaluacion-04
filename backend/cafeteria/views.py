@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Category, Order, Product
-from .permissions import CatalogRolePermission, IsManager
+from .permissions import CatalogRolePermission, IsManager, IsBaristaOrManager
 from .serializers import (
     CategorySerializer,
     OrderCreateSerializer,
