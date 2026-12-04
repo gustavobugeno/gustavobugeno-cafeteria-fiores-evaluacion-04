@@ -56,6 +56,7 @@ despliegue; no se guardan en el repositorio.
 | Usuario | Acceso |
 |---|---|
 | encargado | Panel de encargado |
+| barista | Panel de pedidos |
 | cliente1 | Panel de cliente |
 | cliente2 | Panel de cliente |
 | Admin | Administración de Django (`/admin/`) |

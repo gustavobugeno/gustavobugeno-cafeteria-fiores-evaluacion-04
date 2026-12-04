@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Category, Order, Product
-from .permissions import CatalogRolePermission, IsManager
+from .permissions import CatalogRolePermission, IsOrderStaff
 from .serializers import (
     CategorySerializer,
     OrderCreateSerializer,
@@ -69,12 +69,12 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action == "avanzar":
-            return [IsAuthenticated(), IsManager()]
+            return [IsAuthenticated(), IsOrderStaff()]
         return [IsAuthenticated()]
 
     def get_queryset(self):
         queryset = Order.objects.select_related("customer").prefetch_related("items")
-        if self.request.user.role == "encargado":
+        if self.request.user.role in {"encargado", "barista"}:
             queryset = queryset
             day = self.request.query_params.get("date")
             if day:
@@ -97,7 +97,7 @@ class OrderViewSet(viewsets.ModelViewSet):
         return self.serializer_class
 
     def retrieve(self, request, *args, **kwargs):
-        if request.user.role != "encargado":
+        if request.user.role not in {"encargado", "barista"}:
             order_id = kwargs.get("pk")
             if not Order.objects.filter(pk=order_id, customer=request.user).exists():
                 raise NotFound("El pedido no existe.")

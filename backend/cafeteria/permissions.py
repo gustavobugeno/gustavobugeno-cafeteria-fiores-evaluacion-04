@@ -1,14 +1,14 @@
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 
-class IsManager(BasePermission):
-    message = "Esta acción está disponible solo para el encargado."
+class IsOrderStaff(BasePermission):
+    message = "Esta acción está disponible solo para el personal de pedidos."
 
     def has_permission(self, request, view):
         return bool(
             request.user
             and request.user.is_authenticated
-            and request.user.role == "encargado"
+            and request.user.role in {"encargado", "barista"}
         )
 
 

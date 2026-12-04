@@ -53,7 +53,10 @@ function Login() {
       await login(username, password);
       const me = await api("/api/me/");
       localStorage.setItem("user", JSON.stringify(me));
-      navigate(me.role === "encargado" ? "/encargado" : "/catalogo", { replace: true });
+      navigate(
+        me.role === "encargado" ? "/encargado" : me.role === "barista" ? "/pedidos" : "/catalogo",
+        { replace: true },
+      );
     } catch (err) {
       setError(err.message);
     } finally {
@@ -90,6 +93,7 @@ function Layout({ user, children }) {
           <a href="/encargado">Productos</a>
           <a href="/pedidos">Pedidos</a>
         </>}
+        {user.role === "barista" && <a href="/pedidos">Pedidos</a>}
         <span>{user.username} · {user.role}</span>
         <button className="link" onClick={signOut}>Cerrar sesión</button>
       </nav>
@@ -371,6 +375,7 @@ function ManagerProducts() {
 
 function Orders() {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const isOrderStaff = user.role === "encargado" || user.role === "barista";
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [pickupDate, setPickupDate] = useState(localDateValue());
@@ -386,7 +391,7 @@ function Orders() {
     setError("");
     try {
       const params = new URLSearchParams({ page: String(targetPage) });
-      if (user.role === "encargado") {
+      if (isOrderStaff) {
         params.set("date", targetDate);
         if (targetStatus) params.set("status", targetStatus);
       }
@@ -433,8 +438,8 @@ function Orders() {
   }
 
   return <>
-    <h1>{user.role === "encargado" ? "Pedidos del día" : "Mis pedidos"}</h1>
-    {user.role === "encargado" && <div className="toolbar">
+    <h1>{isOrderStaff ? "Pedidos del día" : "Mis pedidos"}</h1>
+    {isOrderStaff && <div className="toolbar">
       <label>Fecha de retiro
         <input type="date" value={pickupDate} onChange={(event) => {
           setPickupDate(event.target.value);
@@ -471,7 +476,7 @@ function Orders() {
         <p><strong>Total: {money(order.total)}</strong></p>
         {user.role === "cliente" && order.status === "pendiente" &&
           <button className="danger" onClick={() => cancelOrder(order)}>Cancelar</button>}
-        {user.role === "encargado" && order.status !== "entregado" && order.status !== "cancelado" &&
+        {isOrderStaff && order.status !== "entregado" && order.status !== "cancelado" &&
           <button onClick={() => advance(order)}>Avanzar estado</button>}
       </article>)}
       {orders.length === 0 && <p>No hay pedidos para mostrar.</p>}

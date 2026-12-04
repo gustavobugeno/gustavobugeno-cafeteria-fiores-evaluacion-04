@@ -47,6 +47,7 @@ class Command(BaseCommand):
 
         accounts = [
             ("encargado", "EncargadoDemo123!", "encargado"),
+            ("barista", "BaristaDemo123!", "barista"),
             ("cliente1", "ClienteDemo123!", "cliente"),
             ("cliente2", "ClienteDemo123!", "cliente"),
         ]
@@ -58,4 +59,7 @@ class Command(BaseCommand):
             if created:
                 user.set_password(password)
                 user.save(update_fields=["password"])
-        self.stdout.write(self.style.SUCCESS("Catálogo de demostración y tres usuarios listos."))
+            elif user.role != role:
+                user.role = role
+                user.save(update_fields=["role"])
+        self.stdout.write(self.style.SUCCESS("Catálogo de demostración y cuatro usuarios listos."))

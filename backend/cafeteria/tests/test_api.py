@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.urls import reverse
 from django.utils import timezone
@@ -10,6 +10,7 @@ from cafeteria.models import Category, Order, Product, User
 class CafeteriaAPITests(APITestCase):
     def setUp(self):
         self.manager = User.objects.create_user("manager", password="StrongPass123!", role="encargado")
+        self.barista = User.objects.create_user("barista", password="StrongPass123!", role="barista")
         self.customer = User.objects.create_user("customer", password="StrongPass123!", role="cliente")
         self.other_customer = User.objects.create_user("other", password="StrongPass123!", role="cliente")
         self.category = Category.objects.create(name="Cafés")
@@ -31,6 +32,47 @@ class CafeteriaAPITests(APITestCase):
         self.authenticate(self.customer)
         response = self.client.post("/api/productos/", {"name": "Otro"})
         self.assertEqual(response.status_code, 403)
+
+    def test_barista_can_read_orders_and_advance_their_status(self):
+        order = Order.objects.create(
+            customer=self.customer,
+            pickup_at=timezone.make_aware(datetime.combine(timezone.localdate(), time(12))),
+            total=100,
+        )
+        self.authenticate(self.barista)
+
+        me_response = self.client.get("/api/me/")
+        self.assertEqual(me_response.status_code, 200)
+        self.assertEqual(me_response.data["role"], "barista")
+
+        list_response = self.client.get("/api/pedidos/")
+        self.assertEqual(list_response.status_code, 200)
+        self.assertEqual([item["id"] for item in list_response.data["results"]], [order.id])
+        detail_response = self.client.get(f"/api/pedidos/{order.id}/")
+        self.assertEqual(detail_response.status_code, 200)
+
+        for next_status in ["en_preparacion", "listo", "entregado"]:
+            response = self.client.post(
+                f"/api/pedidos/{order.id}/avanzar/",
+                {"status": next_status},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data["status"], next_status)
+
+    def test_barista_cannot_modify_catalog(self):
+        self.authenticate(self.barista)
+        requests = [
+            ("post", "/api/categorias/", {"name": "Nueva"}),
+            ("patch", f"/api/categorias/{self.category.id}/", {"name": "Editada"}),
+            ("delete", f"/api/categorias/{self.category.id}/", None),
+            ("post", "/api/productos/", {"name": "Nuevo"}),
+            ("patch", f"/api/productos/{self.product.id}/", {"name": "Editado"}),
+            ("delete", f"/api/productos/{self.product.id}/", None),
+        ]
+        for method, url, data in requests:
+            response = getattr(self.client, method)(url, data or {}, format="json")
+            self.assertEqual(response.status_code, 403, f"{method.upper()} {url}")
 
     def test_product_price_validation_errors_are_field_keyed(self):
         self.authenticate(self.manager)
